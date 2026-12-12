@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment & IDE
+.env
+.vscode/
+.idea/
+
+# Temporary, Cache, & Office Lock Files
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+~$*.docx
+Thumbs.db
+.DS_Store
+
+# Credentials, Keys, & Secrets
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.credentials
+*.token
+.secrets
+secrets.json
+secrets.yaml
+credentials.json
+id_rsa*
+
+# Model Checkpoints & Large Binaries
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.h5
+*.pkl
+
+# Data mentah & artefak hasil eksperimen (pertahankan struktur folder)
+data/raw_logs/*.csv
+data/raw_logs/*.log
+data/results/*.png
+data/results/*.csv
+!data/raw_logs/.gitkeep
+!data/results/.gitkeep

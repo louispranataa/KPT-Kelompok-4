@@ -1,0 +1,8 @@
+# Dependensi inti sistem simulasi IoT & Distributed Edge Computing
+# Kompatibel dengan Python 3.12 (Windows host & Linux container python:3.12-slim)
+
+paho-mqtt>=2.1.0,<3.0.0
+numpy>=2.0.0,<3.0.0
+pandas>=2.2.0,<4.0.0
+matplotlib>=3.9.0,<4.0.0
+psutil>=6.0.0,<8.0.0

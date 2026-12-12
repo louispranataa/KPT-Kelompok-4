@@ -1,0 +1,118 @@
+# Konfigurasi Docker Compose Lengkap (Tahap 4: Dual-Mode Distributed & Centralized)
+# Jalankan mode Distributed : docker compose --profile distributed up -d
+# Jalankan mode Centralized : docker compose --profile centralized up -d
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: aq-mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./config/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks:
+      - airquality-net
+    restart: unless-stopped
+
+  sensor-simulator:
+    build: .
+    image: aq-python-node:latest
+    container_name: aq-sensor-simulator
+    command: ["python", "-m", "src.simulator.sensor_simulator"]
+    depends_on:
+      - mosquitto
+    environment:
+      - MQTT_HOST=${MQTT_HOST:-mosquitto}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MQTT_QOS=${MQTT_QOS:-1}
+      - ZONES=${ZONES:-zone1,zone2}
+      - SENSORS_PER_ZONE=${SENSORS_PER_ZONE:-2}
+      - PUBLISH_INTERVAL_MS=${PUBLISH_INTERVAL_MS:-500}
+      - ANOMALY_RATE=${ANOMALY_RATE:-0.10}
+      - RANDOM_SEED=${RANDOM_SEED:-42}
+      - SIM_DURATION_SECONDS=${SIM_DURATION_SECONDS:-0}
+      - STARTUP_DELAY_SECONDS=${STARTUP_DELAY_SECONDS:-2.0}
+    networks:
+      - airquality-net
+
+  edge-node-1:
+    build: .
+    image: aq-python-node:latest
+    container_name: aq-edge-node-1
+    command: ["python", "-m", "src.edge.edge_node"]
+    profiles: ["distributed"]
+    depends_on:
+      - mosquitto
+    environment:
+      - MQTT_HOST=${MQTT_HOST:-mosquitto}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MQTT_QOS=${MQTT_QOS:-1}
+      - EDGE_ID=edge1
+      - ZONE_ID=zone1
+      - WINDOW_SECONDS=${WINDOW_SECONDS:-5.0}
+    networks:
+      - airquality-net
+
+  edge-node-2:
+    build: .
+    image: aq-python-node:latest
+    container_name: aq-edge-node-2
+    command: ["python", "-m", "src.edge.edge_node"]
+    profiles: ["distributed"]
+    depends_on:
+      - mosquitto
+    environment:
+      - MQTT_HOST=${MQTT_HOST:-mosquitto}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MQTT_QOS=${MQTT_QOS:-1}
+      - EDGE_ID=edge2
+      - ZONE_ID=zone2
+      - WINDOW_SECONDS=${WINDOW_SECONDS:-5.0}
+    networks:
+      - airquality-net
+
+  central-server-distributed:
+    build: .
+    image: aq-python-node:latest
+    container_name: aq-central-distributed
+    command: ["python", "-m", "src.central.central_server"]
+    profiles: ["distributed"]
+    depends_on:
+      - mosquitto
+    environment:
+      - MQTT_HOST=${MQTT_HOST:-mosquitto}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MQTT_QOS=${MQTT_QOS:-1}
+      - SERVER_MODE=distributed
+      - EXPERIMENT_NAME=${EXPERIMENT_NAME:-distributed_test}
+      - WINDOW_SECONDS=${WINDOW_SECONDS:-5.0}
+      - DATA_LOG_DIR=/app/data/raw_logs
+    volumes:
+      - ./data:/app/data
+    networks:
+      - airquality-net
+
+  central-server-centralized:
+    build: .
+    image: aq-python-node:latest
+    container_name: aq-central-centralized
+    command: ["python", "-m", "src.central.central_server"]
+    profiles: ["centralized"]
+    depends_on:
+      - mosquitto
+    environment:
+      - MQTT_HOST=${MQTT_HOST:-mosquitto}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MQTT_QOS=${MQTT_QOS:-1}
+      - SERVER_MODE=centralized
+      - EXPERIMENT_NAME=${EXPERIMENT_NAME:-centralized_test}
+      - WINDOW_SECONDS=${WINDOW_SECONDS:-5.0}
+      - DATA_LOG_DIR=/app/data/raw_logs
+    volumes:
+      - ./data:/app/data
+    networks:
+      - airquality-net
+
+networks:
+  airquality-net:
+    driver: bridge
